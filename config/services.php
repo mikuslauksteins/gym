@@ -36,9 +36,9 @@ return [
     ],
 
     // Photo recognition of gym machines. Without a key the camera button is not shown.
-    'anthropic' => [
-        'key' => env('ANTHROPIC_API_KEY'),
-        'model' => env('ANTHROPIC_MODEL', 'claude-opus-5-5'),
+    'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
     ],
 
 ];

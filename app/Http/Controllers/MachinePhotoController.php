@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Exercise;
 use App\Support\MachineSpotter;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Throwable;
@@ -21,6 +22,14 @@ class MachinePhotoController extends Controller
 
         try {
             $answer = $spotter->identify($photo->get(), $photo->getMimeType(), $exercises, app()->getLocale());
+        } catch (RequestException $e) {
+            // 429: the free daily or per-minute limit at Google is used up.
+            if ($e->response->status() === 429) {
+                return response()->json(['status' => 'busy'], 429);
+            }
+            report($e);
+
+            return response()->json(['status' => 'error'], 503);
         } catch (Throwable $e) {
             report($e);
 

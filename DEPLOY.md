@@ -227,18 +227,22 @@ Without HTTPS, passwords travel unencrypted, so use one you don't use anywhere e
 
 ## Photo recognition (optional)
 
-The camera button ("Nofotografēt trenažieri") finds an exercise from a photo of the machine. It uses Claude, so it needs an Anthropic API key, and it is hidden until one is set.
+The camera button ("Nofotografēt trenažieri") finds an exercise from a photo of the machine. It uses Google Gemini on its free tier, so it needs a free Gemini API key, and it is hidden until one is set.
 
-1. Create a key at https://console.anthropic.com (Settings → API Keys). It is billed per photo: about 2–4 cents each with the default model (Claude Opus 5.5).
+1. Sign in at https://aistudio.google.com with a Google account and choose **Get API key** → **Create API key**. No card is needed; the free tier costs nothing and has daily and per-minute limits (your current limits are shown at https://aistudio.google.com/rate-limit).
 2. On the server, add it to `/var/www/gym/.env`:
 
    ```
-   ANTHROPIC_API_KEY=sk-ant-...
+   GEMINI_API_KEY=your-key
    ```
+
+   The model is `gemini-4-hydrogen` by default. To try another one, add for example `GEMINI_MODEL=gemini-3.5-flash-lite`.
 
 3. Run `php artisan optimize` in `/var/www/gym` so the cached settings pick it up.
 
-Each person can send at most 40 photos an hour. Photos go to Anthropic for the answer and are not saved by the app.
+Each person can send at most 40 photos an hour. When Google's free limit is used up, the app says so and you find the exercise in the list instead.
+
+**Privacy:** on the free tier Google may use what is sent, the photos included, to improve its products. The app tells people this under the camera button and does not store the photos itself. Avoid photographing other people at the gym.
 
 ## Good to know
 

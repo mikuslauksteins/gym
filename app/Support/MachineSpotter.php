@@ -2,19 +2,26 @@
 
 namespace App\Support;
 
-use Anthropic\Client;
 use App\Enums\Equipment;
 use App\Models\Exercise;
-use GuzzleHttp\Client as HttpClient;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
 
 /**
- * Looks at a photo of gym equipment and finds the exercise it is for, using Claude.
- * The photo goes to Anthropic for this one answer and is not stored anywhere.
- * Off unless ANTHROPIC_API_KEY is set.
+ * Looks at a photo of gym equipment and finds the exercise it is for, using Google Gemini.
+ * The photo goes to Google for this one answer; the app does not store it.
+ * Off unless GEMINI_API_KEY is set.
  */
 class MachineSpotter
 {
+    private const URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
+
+    /** Gemini's ways of saying "I won't answer this photo": treated as "nothing recognised". */
+    private const BLOCKED = ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT', 'RECITATION', 'OTHER'];
+
     private const SYSTEM = <<<'TXT'
         You identify gym equipment in a photo taken by someone during their workout, so a training log can open the right exercise.
 
@@ -29,20 +36,21 @@ class MachineSpotter
 
     public static function enabled(): bool
     {
-        return filled(config('services.anthropic.key'));
+        return filled(config('services.gemini.key'));
     }
 
-    protected function client(?HttpClient $http = null): Client
+    protected function http(): PendingRequest
     {
-        return new Client(
-            apiKey: config('services.anthropic.key'),
-            requestOptions: ['transporter' => $http ?? new HttpClient(['timeout' => 45]), 'maxRetries' => 1],
-        );
+        // The key goes in a header, never in the URL, so it can't end up in a log line.
+        return Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
+            ->acceptJson()->timeout(45)->connectTimeout(10);
     }
 
     /**
      * @param  Collection<int, Exercise>  $exercises  what the person can pick from
      * @return array{visible: bool, seen: string, exerciseId: int, name: string, equipment: string}
+     *
+     * @throws RequestException when Gemini answers with an error (429 = over the free limit)
      */
     public function identify(string $image, string $mediaType, Collection $exercises, string $locale): array
     {
@@ -54,21 +62,18 @@ class MachineSpotter
         ]))->implode("\n");
         $kinds = array_map(fn (Equipment $e) => $e->value, Equipment::cases());
 
-        $message = $this->client()->beta->messages->create(
-            model: config('services.anthropic.model'),
-            maxTokens: 4000,
-            system: self::SYSTEM,
-            messages: [[
+        $response = $this->http()->post(sprintf(self::URL, config('services.gemini.model')), [
+            'systemInstruction' => ['parts' => [['text' => self::SYSTEM]]],
+            'contents' => [[
                 'role' => 'user',
-                'content' => [
-                    ['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => $mediaType, 'data' => base64_encode($image)]],
-                    ['type' => 'text', 'text' => 'Language: '.($locale === 'en' ? 'English' : 'Latvian')."\nKinds of equipment: bar = barbell, pair = dumbbells, rope = cable station, lat = pulldown, machine = weight machine, press = leg press or sled, floor = bodyweight on the floor, rig = pull-up bar, mat = mat, bike, ell = elliptical or stair climber, run = treadmill, erg = rower or ski erg\n\nExercise list:\n$rows"],
+                'parts' => [
+                    ['inlineData' => ['mimeType' => $mediaType, 'data' => base64_encode($image)]],
+                    ['text' => 'Language: '.($locale === 'en' ? 'English' : 'Latvian')."\nKinds of equipment: bar = barbell, pair = dumbbells, rope = cable station, lat = pulldown, machine = weight machine, press = leg press or sled, floor = bodyweight on the floor, rig = pull-up bar, mat = mat, bike, ell = elliptical or stair climber, run = treadmill, erg = rower or ski erg\n\nExercise list:\n$rows"],
                 ],
             ]],
-            outputConfig: [
-                // A quick look is enough here: the person is standing at the machine.
-                'effort' => 'low',
-                'format' => ['type' => 'json_schema', 'schema' => [
+            'generationConfig' => [
+                'responseMimeType' => 'application/json',
+                'responseJsonSchema' => [
                     'type' => 'object',
                     'properties' => [
                         'equipment_visible' => ['type' => 'boolean'],
@@ -79,26 +84,35 @@ class MachineSpotter
                     ],
                     'required' => ['equipment_visible', 'seen', 'exercise_id', 'new_name', 'new_equipment'],
                     'additionalProperties' => false,
-                ]],
+                ],
+                // A quick look is enough here: the person is standing at the machine.
+                'thinkingConfig' => ['thinkingLevel' => 'LOW'],
             ],
-            // If Claude declines a photo for policy reasons, the API retries it on its default fallback model.
-            fallbacks: 'default',
-            betas: ['server-side-fallback-2026-07-01'],
-        );
+        ])->throw();
 
-        if ($message->stopReason === 'refusal') {
-            return ['visible' => false, 'seen' => '', 'exerciseId' => 0, 'name' => '', 'equipment' => 'machine'];
+        $nothing = ['visible' => false, 'seen' => '', 'exerciseId' => 0, 'name' => '', 'equipment' => 'machine'];
+        if ($response->json('promptFeedback.blockReason')) {
+            return $nothing;
         }
 
-        $text = collect($message->content)->firstWhere('type', 'text')?->text ?? '{}';
+        $text = collect($response->json('candidates.0.content.parts', []))
+            ->reject(fn ($part) => $part['thought'] ?? false)
+            ->pluck('text')->filter()->implode('');
+        if ($text === '') {
+            if (in_array($response->json('candidates.0.finishReason'), self::BLOCKED, true)) {
+                return $nothing;
+            }
+            throw new RuntimeException('Gemini gave no answer: '.$response->json('candidates.0.finishReason', 'no candidates'));
+        }
+
         $answer = json_decode($text, true, flags: JSON_THROW_ON_ERROR);
 
         return [
-            'visible' => (bool) $answer['equipment_visible'],
-            'seen' => mb_substr((string) $answer['seen'], 0, 120),
-            'exerciseId' => (int) $answer['exercise_id'],
-            'name' => mb_substr((string) $answer['new_name'], 0, 80),
-            'equipment' => Equipment::tryFrom((string) $answer['new_equipment'])?->value ?? 'machine',
+            'visible' => (bool) ($answer['equipment_visible'] ?? false),
+            'seen' => mb_substr((string) ($answer['seen'] ?? ''), 0, 120),
+            'exerciseId' => (int) ($answer['exercise_id'] ?? 0),
+            'name' => mb_substr((string) ($answer['new_name'] ?? ''), 0, 80),
+            'equipment' => Equipment::tryFrom((string) ($answer['new_equipment'] ?? ''))?->value ?? 'machine',
         ];
     }
 }

@@ -14,7 +14,7 @@ class MachinePhotoTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** Stands in for Claude: answers whatever the test sets, and remembers what it was shown. */
+    /** Stands in for Gemini: answers whatever the test sets, and remembers what it was shown. */
     private function spotter(array $answer): object
     {
         $fake = new class extends MachineSpotter
@@ -31,7 +31,7 @@ class MachinePhotoTest extends TestCase
             }
         };
         $fake->answer = $answer + ['visible' => true, 'seen' => '', 'exerciseId' => 0, 'name' => '', 'equipment' => 'machine'];
-        config(['services.anthropic.key' => 'test-key']);
+        config(['services.gemini.key' => 'test-key']);
         $this->app->instance(MachineSpotter::class, $fake);
 
         return $fake;
@@ -53,7 +53,7 @@ class MachinePhotoTest extends TestCase
 
     public function test_without_a_key_there_is_no_camera(): void
     {
-        config(['services.anthropic.key' => null]);
+        config(['services.gemini.key' => null]);
         $user = User::factory()->create();
 
         $this->actingAs($user)->get('/exercises')->assertInertia(fn ($page) => $page->where('canSnap', false));
