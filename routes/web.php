@@ -6,6 +6,7 @@ use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\DayController;
 use App\Http\Controllers\ExerciseController;
+use App\Http\Controllers\MachinePhotoController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\RoutineController;
 use App\Http\Controllers\SetController;
@@ -43,6 +44,7 @@ Route::middleware(['auth', 'auth.session'])->group(function () {
 
     Route::get('/exercises', [ExerciseController::class, 'index'])->name('exercises.index');
     Route::post('/exercises', [ExerciseController::class, 'store']);
+    Route::post('/exercises/identify', MachinePhotoController::class)->middleware('throttle:40,60,snap');
     Route::get('/exercises/{exercise}', [ExerciseController::class, 'show'])->name('exercises.show');
     Route::put('/exercises/{exercise}', [ExerciseController::class, 'update']);
     Route::delete('/exercises/{exercise}', [ExerciseController::class, 'destroy']);

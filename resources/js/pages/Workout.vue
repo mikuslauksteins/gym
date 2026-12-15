@@ -21,6 +21,7 @@ const { line } = useDescribe();
 const items = computed(() => props.workout.items);
 const dialog = ref(null); // routine, add, create
 const draftName = ref('');
+const draftKind = ref('bar');
 const room = ref();
 
 /* Pick up where the user left off: the exercise in progress, else the next one */
@@ -59,7 +60,7 @@ const changing = (after) => ({
 });
 const choose = (id) => router.put(to(`/days/${props.workout.date}/routine`), { routine_id: id }, changing(() => (openId.value = resume())));
 const pick = (e) => router.post(to(`/days/${props.workout.date}/exercises`), { exercise_id: e.id }, changing(() => show(e.id)));
-const create = (name) => { draftName.value = name; dialog.value = 'create'; };
+const create = (name, kind = 'bar') => { draftName.value = name; draftKind.value = kind; dialog.value = 'create'; };
 const created = () => { dialog.value = null; show(items.value.at(-1).id); };
 
 const info = (i) => {
@@ -113,6 +114,6 @@ const picture = (i) => { const set = i.sets.at(-1) ?? i.last?.sets[0]; return se
         <ExercisePicker :library="library" :taken="items.map((i) => i.id)" can-create @pick="pick" @create="create" />
     </SheetDialog>
     <SheetDialog v-if="dialog === 'create'" :title="t.ownExercise" @close="dialog = null">
-        <ExerciseForm :date="workout.date" :name="draftName" @saved="created" />
+        <ExerciseForm :date="workout.date" :name="draftName" :kind="draftKind" @saved="created" />
     </SheetDialog>
 </template>

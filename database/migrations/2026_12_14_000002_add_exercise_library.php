@@ -1,15 +1,12 @@
 <?php
 
-use App\Support\ExerciseLibrary;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
 
 return new class extends Migration
 {
-    public function up(): void
-    {
-        ExerciseLibrary::sync();
-    }
+    /** The library is filled by the later machine-lines migration, once its columns exist. */
+    public function up(): void {}
 
     public function down(): void
     {

@@ -14,6 +14,7 @@ const paths = {
     pen: 'M4 20l1-5L16 4l4 4L9 19z',
     ok: 'M5 12.5l4.5 4.5L19 7.5',
     x: 'M6 6l12 12M18 6L6 18',
+    camera: 'M3 8h4l2-3h6l2 3h4v11H3zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z',
 };
 </script>
 <template>

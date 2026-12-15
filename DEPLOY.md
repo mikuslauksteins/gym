@@ -225,6 +225,21 @@ SESSION_SECURE_COOKIE=false
 
 Without HTTPS, passwords travel unencrypted, so use one you don't use anywhere else.
 
+## Photo recognition (optional)
+
+The camera button ("Nofotografēt trenažieri") finds an exercise from a photo of the machine. It uses Claude, so it needs an Anthropic API key, and it is hidden until one is set.
+
+1. Create a key at https://console.anthropic.com (Settings → API Keys). It is billed per photo: about 2–4 cents each with the default model (Claude Opus 5.5).
+2. On the server, add it to `/var/www/gym/.env`:
+
+   ```
+   ANTHROPIC_API_KEY=sk-ant-...
+   ```
+
+3. Run `php artisan optimize` in `/var/www/gym` so the cached settings pick it up.
+
+Each person can send at most 40 photos an hour. Photos go to Anthropic for the answer and are not saved by the app.
+
 ## Good to know
 
 - **Cloudflare or another proxy in front:** the app would see the proxy's address instead

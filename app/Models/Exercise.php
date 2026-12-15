@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * @property Equipment $equipment
  */
-#[Fillable(['slug', 'name_lv', 'name_en', 'equipment'])]
+#[Fillable(['slug', 'name_lv', 'name_en', 'equipment', 'line', 'machine'])]
 class Exercise extends Model
 {
     use SoftDeletes;
@@ -39,7 +39,7 @@ class Exercise extends Model
         return $this->{app()->getLocale() === 'en' ? 'name_en' : 'name_lv'};
     }
 
-    /** @return array{id: int, name: string, kind: string, own: bool} */
+    /** @return array{id: int, name: string, kind: string, own: bool, line: ?string, machine: ?string} */
     public function forPage(): array
     {
         return [
@@ -47,6 +47,9 @@ class Exercise extends Model
             'name' => $this->name(),
             'kind' => $this->equipment->value,
             'own' => $this->user_id !== null,
+            // Set for a maker's machine: Technogym Selection 700, Leg Press.
+            'line' => $this->line,
+            'machine' => $this->machine,
         ];
     }
 }

@@ -7,10 +7,10 @@ import TextField from './TextField.vue';
 import { to } from '../url';
 
 /** Creates or changes the user's own exercise. With a date it also goes on that day's list. */
-const props = defineProps({ exercise: Object, date: String, fixed: Boolean, name: { type: String, default: '' } });
+const props = defineProps({ exercise: Object, date: String, fixed: Boolean, name: { type: String, default: '' }, kind: { type: String, default: 'bar' } });
 const emit = defineEmits(['saved']);
 const { t } = useText();
-const form = useForm({ name: props.exercise?.name ?? props.name, equipment: props.exercise?.kind ?? 'bar', date: props.date ?? null });
+const form = useForm({ name: props.exercise?.name ?? props.name, equipment: props.exercise?.kind ?? props.kind, date: props.date ?? null });
 
 function save() {
     const options = { preserveScroll: true, preserveState: true, onSuccess: () => emit('saved') };
