@@ -8,6 +8,7 @@ import SheetDialog from '../../components/SheetDialog.vue';
 import { sample } from '../../equipment';
 import { useText } from '../../i18n';
 import { matches } from '../../search';
+import { to } from '../../url';
 
 const props = defineProps({ exercises: Array });
 const { t, onDay } = useText();
@@ -33,7 +34,7 @@ const groups = computed(() => {
             <h2>{{ title }}</h2>
             <ul class="ex">
                 <li v-for="e in list" :key="e.id">
-                    <Link :href="`/exercises/${e.id}`">
+                    <Link :href="to(`/exercises/${e.id}`)">
                         <span class="pic"><EquipmentArt :kind="e.kind" :value="sample(e.kind)" /></span>
                         <span class="txt"><b>{{ e.name }}</b><small>{{ e.lastDate ? t.lastOn(onDay(e.lastDate)) : t.kinds[e.kind] }}</small></span>
                         <span v-if="e.own" class="state">{{ t.own }}</span>

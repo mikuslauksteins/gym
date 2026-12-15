@@ -194,6 +194,37 @@ cd /var/www/gym && ./deploy.sh
 
 The script saves a copy of the database in `storage/backups/` before it changes any tables.
 
+## Without a domain: under a folder of an existing site
+
+The app can also live at `http://SERVER-IP/gym`, next to other apps on the same nginx
+site. Then, instead of step 5, add these lines inside the existing `server { ... }` block:
+
+```nginx
+location = /gym { return 301 /gym/$is_args$args; }
+location ^~ /gym/ {
+    alias /var/www/gym/public/;
+    index index.php;
+    try_files $uri $uri/ @gym;
+    location ~ \.php$ {
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $request_filename;
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
+    }
+}
+location @gym { rewrite ^ /gym/index.php last; }
+```
+
+And in `.env` (then run `./deploy.sh` again, so the styles are rebuilt for the folder):
+
+```ini
+APP_URL=http://SERVER-IP/gym
+ASSET_URL=/gym
+SESSION_PATH=/gym
+SESSION_SECURE_COOKIE=false
+```
+
+Without HTTPS, passwords travel unencrypted, so use one you don't use anywhere else.
+
 ## Good to know
 
 - **Cloudflare or another proxy in front:** the app would see the proxy's address instead

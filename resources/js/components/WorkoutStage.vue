@@ -8,6 +8,7 @@ import { say } from '../toast';
 import EquipmentArt from './EquipmentArt.vue';
 import Icon from './Icon.vue';
 import StepField from './StepField.vue';
+import { to } from '../url';
 
 /** The open exercise: its equipment, last time, and the next set ready to save. */
 const props = defineProps({ item: Object, date: String, today: String });
@@ -78,8 +79,8 @@ async function save() {
         fill();
         say(`${t.value.saved}: ${one(set, kind.value)}`, { quiet: true });
     };
-    if (id) router.put(`/sets/${id}`, set, sending(done));
-    else router.post(`/days/${props.date}/exercises/${props.item.id}/sets`, set, sending(done));
+    if (id) router.put(to(`/sets/${id}`), set, sending(done));
+    else router.post(to(`/days/${props.date}/exercises/${props.item.id}/sets`), set, sending(done));
 }
 function stop() { editing.value = null; fill(); }
 function edit(set) {
@@ -87,9 +88,9 @@ function edit(set) {
     editing.value = set.id;
     fill(set);
 }
-const remove = () => router.delete(`/sets/${editing.value}`, sending(() => { stop(); say(t.value.setDeleted, { quiet: true }); }));
-const finish = () => router.put(`/days/${props.date}/exercises/${props.item.id}`, { finished: true }, sending(() => emit('finished')));
-const takeOff = () => router.delete(`/days/${props.date}/exercises/${props.item.id}`, sending());
+const remove = () => router.delete(to(`/sets/${editing.value}`), sending(() => { stop(); say(t.value.setDeleted, { quiet: true }); }));
+const finish = () => router.put(to(`/days/${props.date}/exercises/${props.item.id}`), { finished: true }, sending(() => emit('finished')));
+const takeOff = () => router.delete(to(`/days/${props.date}/exercises/${props.item.id}`), sending());
 </script>
 <template>
     <section ref="stage" class="stage" :class="{ heavy }" :data-kind="kind" aria-labelledby="exercise-name">
@@ -137,7 +138,7 @@ const takeOff = () => router.delete(`/days/${props.date}/exercises/${props.item.
             <template v-else>
                 <button v-if="item.sets.length && !item.finished" type="button" class="link" @click="finish">{{ t.finish }}</button>
                 <button v-if="!item.sets.length" type="button" class="link" @click="takeOff">{{ t.takeOff }}</button>
-                <Link class="link" :href="`/exercises/${item.id}`">{{ t.progress }}</Link>
+                <Link class="link" :href="to(`/exercises/${item.id}`)">{{ t.progress }}</Link>
             </template>
         </div>
     </section>

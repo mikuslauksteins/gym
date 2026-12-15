@@ -4,6 +4,7 @@ import { KINDS, sample } from '../equipment';
 import { useText } from '../i18n';
 import EquipmentArt from './EquipmentArt.vue';
 import TextField from './TextField.vue';
+import { to } from '../url';
 
 /** Creates or changes the user's own exercise. With a date it also goes on that day's list. */
 const props = defineProps({ exercise: Object, date: String, fixed: Boolean, name: { type: String, default: '' } });
@@ -13,8 +14,8 @@ const form = useForm({ name: props.exercise?.name ?? props.name, equipment: prop
 
 function save() {
     const options = { preserveScroll: true, preserveState: true, onSuccess: () => emit('saved') };
-    if (props.exercise) form.put(`/exercises/${props.exercise.id}`, options);
-    else form.post('/exercises', options);
+    if (props.exercise) form.put(to(`/exercises/${props.exercise.id}`), options);
+    else form.post(to('/exercises'), options);
 }
 </script>
 <template>

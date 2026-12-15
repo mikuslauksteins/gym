@@ -12,6 +12,7 @@ import WorkoutStage from '../components/WorkoutStage.vue';
 import { useDescribe } from '../describe';
 import { sample, shown } from '../equipment';
 import { useText } from '../i18n';
+import { to } from '../url';
 
 const props = defineProps({ today: String, month: Object, workout: Object, opened: Object, routines: Array, library: Array });
 const { t, day, weekdayName } = useText();
@@ -44,7 +45,7 @@ function next() {
 }
 
 /* The wall and the lockers live in the address, so Back closes a locker */
-const visit = (query, after) => router.get('/', query, { preserveState: true, preserveScroll: true, only: ['month', 'opened', 'workout', 'today'], onSuccess: after });
+const visit = (query, after) => router.get(to('/'), query, { preserveState: true, preserveScroll: true, only: ['month', 'opened', 'workout', 'today'], onSuccess: after });
 const openDay = (date) => visit(date === props.today ? { month: props.month.key } : { day: date, month: props.month.key }, () => {
     if (!wide() && room.value.getBoundingClientRect().top > innerHeight - 420) room.value.scrollIntoView({ behavior: behavior() });
 });
@@ -56,8 +57,8 @@ const changing = (after) => ({
     preserveScroll: true, preserveState: true, only: ['workout', 'month'],
     onSuccess: () => { dialog.value = null; after?.(); },
 });
-const choose = (id) => router.put(`/days/${props.workout.date}/routine`, { routine_id: id }, changing(() => (openId.value = resume())));
-const pick = (e) => router.post(`/days/${props.workout.date}/exercises`, { exercise_id: e.id }, changing(() => show(e.id)));
+const choose = (id) => router.put(to(`/days/${props.workout.date}/routine`), { routine_id: id }, changing(() => (openId.value = resume())));
+const pick = (e) => router.post(to(`/days/${props.workout.date}/exercises`), { exercise_id: e.id }, changing(() => show(e.id)));
 const create = (name) => { draftName.value = name; dialog.value = 'create'; };
 const created = () => { dialog.value = null; show(items.value.at(-1).id); };
 
@@ -98,7 +99,7 @@ const picture = (i) => { const set = i.sets.at(-1) ?? i.last?.sets[0]; return se
                     <button type="button" class="plain add" @click="dialog = 'add'"><Icon name="plus" />{{ t.add }}</button>
                 </section>
             </template>
-            <footer class="foot"><p>{{ t.privacy }}</p><Link class="link" href="/logout" method="post" as="button">{{ t.logout }}</Link></footer>
+            <footer class="foot"><p>{{ t.privacy }}</p><Link class="link" :href="to('/logout')" method="post" as="button">{{ t.logout }}</Link></footer>
         </div>
     </div>
 

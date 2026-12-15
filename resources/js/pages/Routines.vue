@@ -8,6 +8,7 @@ import SheetDialog from '../components/SheetDialog.vue';
 import TextField from '../components/TextField.vue';
 import { sample } from '../equipment';
 import { useText } from '../i18n';
+import { to } from '../url';
 
 defineProps({ routines: Array, library: Array });
 const { t } = useText();
@@ -38,11 +39,11 @@ function add(exercise) {
 function save() {
     form.transform((d) => ({ ...d, exercises: list.value.map((e) => e.id) }));
     const options = { preserveScroll: true, onSuccess: close };
-    if (editing.value.id) form.put(`/routines/${editing.value.id}`, options);
-    else form.post('/routines', options);
+    if (editing.value.id) form.put(to(`/routines/${editing.value.id}`), options);
+    else form.post(to('/routines'), options);
 }
-const start = (routine) => router.post(`/routines/${routine.id}/start`);
-const remove = () => router.delete(`/routines/${editing.value.id}`, { preserveScroll: true, onSuccess: close });
+const start = (routine) => router.post(to(`/routines/${routine.id}/start`));
+const remove = () => router.delete(to(`/routines/${editing.value.id}`), { preserveScroll: true, onSuccess: close });
 </script>
 <template>
     <Head :title="t.nav.routines" />

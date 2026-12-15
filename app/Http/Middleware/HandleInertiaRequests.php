@@ -14,6 +14,8 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            // The folder the app lives in, such as /gym, or empty at the root of a domain
+            'base' => $request->getBaseUrl(),
             'locale' => app()->getLocale(),
             'user' => fn () => $request->user()?->only('name', 'timezone'),
             'reset' => fn () => (bool) $request->session()->get('reset'),

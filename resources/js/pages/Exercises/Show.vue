@@ -9,6 +9,7 @@ import SheetDialog from '../../components/SheetDialog.vue';
 import { useDescribe } from '../../describe';
 import { sample, shown, typeOf } from '../../equipment';
 import { useText } from '../../i18n';
+import { to } from '../../url';
 
 const props = defineProps({ exercise: Object, best: Object, days: Array });
 const { t, onDay } = useText();
@@ -29,17 +30,17 @@ const points = computed(() => {
     return props.days.map((d) => ({ date: d.date, value: Math.max(...d.sets.map((s) => s[field] ?? 0)) }))
         .filter((p) => p.value > 0).reverse();
 });
-const remove = () => router.delete(`/exercises/${props.exercise.id}`);
+const remove = () => router.delete(to(`/exercises/${props.exercise.id}`));
 </script>
 <template>
     <Head :title="exercise.name" />
     <div class="sheet">
-        <Link class="link" href="/exercises"><Icon name="left" />{{ t.allExercisesBack }}</Link>
+        <Link class="link" :href="to('/exercises')"><Icon name="left" />{{ t.allExercisesBack }}</Link>
         <div class="hero">
             <div>
                 <h1>{{ exercise.name }}</h1>
                 <p class="hint">{{ t.kinds[kind] }}</p>
-                <p v-if="best" class="bestline">{{ t.best }} <strong>{{ one(best.set, kind) }}</strong> <Link :href="`/?day=${best.date}`">{{ onDay(best.date) }}</Link></p>
+                <p v-if="best" class="bestline">{{ t.best }} <strong>{{ one(best.set, kind) }}</strong> <Link :href="to(`/?day=${best.date}`)">{{ onDay(best.date) }}</Link></p>
                 <p v-else>{{ t.noHistory }}</p>
                 <p v-if="exercise.deleted" class="hint">{{ t.deletedExercise }}</p>
                 <div v-else-if="exercise.own" class="buttons">
@@ -54,7 +55,7 @@ const remove = () => router.delete(`/exercises/${props.exercise.id}`);
             <p v-else class="hint">{{ t.chartOne }}</p>
             <h2>{{ t.history }}</h2>
             <dl class="history">
-                <div v-for="d in days" :key="d.date"><dt><Link :href="`/?day=${d.date}`">{{ onDay(d.date) }}</Link></dt><dd>{{ line(d.sets, kind) }}</dd></div>
+                <div v-for="d in days" :key="d.date"><dt><Link :href="to(`/?day=${d.date}`)">{{ onDay(d.date) }}</Link></dt><dd>{{ line(d.sets, kind) }}</dd></div>
             </dl>
         </template>
     </div>

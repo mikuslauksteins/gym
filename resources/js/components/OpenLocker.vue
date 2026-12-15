@@ -5,6 +5,7 @@ import { topSet, useDescribe } from '../describe';
 import { capital, parts, useText } from '../i18n';
 import EquipmentArt from './EquipmentArt.vue';
 import Icon from './Icon.vue';
+import { to } from '../url';
 
 defineProps({ day: Object });
 defineEmits(['back', 'edit']);
@@ -28,7 +29,7 @@ const { line } = useDescribe();
                 <li v-for="item in day.items" :key="item.id">
                     <div class="niche"><EquipmentArt :kind="item.kind" :value="shown(item.kind, topSet(item.sets, item.kind))" mode="shelf" /></div>
                     <div class="edge">
-                        <h3><Link :href="`/exercises/${item.id}`">{{ item.name }}</Link></h3>
+                        <h3><Link :href="to(`/exercises/${item.id}`)">{{ item.name }}</Link></h3>
                         <p>{{ line(item.sets, item.kind) }}</p>
                     </div>
                 </li>

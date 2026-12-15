@@ -5,6 +5,7 @@ import SheetDialog from '../components/SheetDialog.vue';
 import TextField from '../components/TextField.vue';
 import { useText } from '../i18n';
 import { say } from '../toast';
+import { to } from '../url';
 
 const props = defineProps({ email: String, trainedDays: Number });
 const { t } = useText();
@@ -17,9 +18,9 @@ const goodbye = useForm({ password: '' });
 
 function saveAccount() {
     account.transform((d) => ({ ...d, email: d.email.trim().toLowerCase() }));
-    account.put('/profile', { preserveScroll: true, onSuccess: () => { account.current_password = ''; say(t.value.saved); } });
+    account.put(to('/profile'), { preserveScroll: true, onSuccess: () => { account.current_password = ''; say(t.value.saved); } });
 }
-const savePassword = () => password.put('/profile/password', { preserveScroll: true, onSuccess: () => { password.reset(); say(t.value.passwordChanged); } });
+const savePassword = () => password.put(to('/profile/password'), { preserveScroll: true, onSuccess: () => { password.reset(); say(t.value.passwordChanged); } });
 </script>
 <template>
     <Head :title="t.nav.profile" />
@@ -41,12 +42,12 @@ const savePassword = () => password.put('/profile/password', { preserveScroll: t
             <button class="dark" :disabled="password.processing">{{ t.changePassword }}</button>
         </form>
         <div class="buttons end">
-            <Link class="plain" href="/logout" method="post" as="button">{{ t.logout }}</Link>
+            <Link class="plain" :href="to('/logout')" method="post" as="button">{{ t.logout }}</Link>
             <button type="button" class="link" @click="deleting = true">{{ t.deleteAccount }}</button>
         </div>
     </div>
     <SheetDialog v-if="deleting" :title="t.deleteAccount" @close="deleting = false">
-        <form class="stack" @submit.prevent="goodbye.delete('/profile')">
+        <form class="stack" @submit.prevent="goodbye.delete(to('/profile'))">
             <p>{{ t.deleteAccountText }}</p>
             <TextField v-model="goodbye.password" type="password" :label="t.password" :error="goodbye.errors.password" autocomplete="current-password" required />
             <button class="dark" :disabled="goodbye.processing">{{ t.deleteAccountDo }}</button>

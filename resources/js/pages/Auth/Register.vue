@@ -2,12 +2,13 @@
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import TextField from '../../components/TextField.vue';
 import { useText } from '../../i18n';
+import { to } from '../../url';
 
 const { t } = useText();
 const form = useForm({ name: '', email: '', password: '', password_confirmation: '', timezone: Intl.DateTimeFormat().resolvedOptions().timeZone });
 function submit() {
     form.transform((d) => ({ ...d, email: d.email.trim().toLowerCase() }));
-    form.post('/register', { onError: () => form.reset('password', 'password_confirmation') });
+    form.post(to('/register'), { onError: () => form.reset('password', 'password_confirmation') });
 }
 </script>
 <template>
@@ -21,5 +22,5 @@ function submit() {
         <TextField v-model="form.password_confirmation" type="password" :label="t.repeatPassword" autocomplete="new-password" required />
         <button class="save" :disabled="form.processing">{{ t.register }}</button>
     </form>
-    <p class="gatelinks"><span>{{ t.haveAccount }} <Link class="link" href="/login">{{ t.login }}</Link></span></p>
+    <p class="gatelinks"><span>{{ t.haveAccount }} <Link class="link" :href="to('/login')">{{ t.login }}</Link></span></p>
 </template>
