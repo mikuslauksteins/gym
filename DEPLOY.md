@@ -76,12 +76,16 @@ provider, or a service such as Brevo, Mailgun, Postmark or Resend. Without them,
 can't reset a forgotten password. That service will also ask you to add SPF and DKIM
 records to your domain, so the emails don't land in spam.
 
-Then:
+Then install the PHP packages (the app's commands need them) and create the secret key
+and the empty database:
 
 ```bash
+composer install --no-dev --optimize-autoloader --no-interaction
 php artisan key:generate
 touch database/database.sqlite
 ```
+
+If you're logged in as root, Composer warns about it. Answer `yes` to carry on.
 
 `.env` stays only on the server. Never commit it, and keep a copy of its `APP_KEY` somewhere safe.
 
