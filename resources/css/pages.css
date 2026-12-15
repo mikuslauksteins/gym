@@ -90,7 +90,7 @@ dialog .stack{margin-top:6px}
 .chart .value{font:800 22px var(--slab);fill:var(--hinge);paint-order:stroke;stroke:var(--surface);stroke-width:5px}
 .chart .when{font:500 15px var(--plain)}
 .history{margin:10px 0 0}
-.history div{display:grid;grid-template-columns:minmax(104px,auto) 1fr;gap:4px 18px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}
+.history div{display:grid;grid-template-columns:minmax(104px,auto) 1fr auto;gap:4px 18px;align-items:center;padding:3px 0;border-bottom:1px solid var(--line)}
 .history dt{font-weight:700}
 .history dd{margin:0}
 
@@ -155,3 +155,8 @@ body:has(.gate){padding:0;background:var(--enamel)}
 .snaprow small,.opts small.line{display:block;font-size:15px;font-weight:400;text-align:left;color:var(--soft)}
 .snapbtns{display:flex;flex-wrap:wrap;gap:10px}
 .snapbtns .save{margin-top:0}
+.history .del .link{min-height:44px;font-size:15px;color:var(--soft)}
+.snap{position:relative}
+.snap .desk{display:none}
+@media (pointer:fine){.snap .desk{display:block;margin:-4px 0 0}}
+.snap .dropzone{position:absolute;inset:-8px;z-index:2;display:grid;place-items:center;margin:0;min-height:72px;border:2px dashed var(--hinge);border-radius:8px;background:var(--surface);color:var(--hinge);font-weight:700}

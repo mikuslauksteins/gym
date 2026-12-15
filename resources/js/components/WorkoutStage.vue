@@ -19,6 +19,7 @@ const { pieces, one, line, words, label } = useDescribe();
 const kind = computed(() => props.item.kind);
 const cardio = computed(() => typeOf(kind.value) === 'cardio');
 const editing = ref(null);
+const asking = ref(false); // "delete this exercise from this day?"
 const fresh = ref(null);
 const busy = ref(false);
 const errors = ref({});
@@ -91,6 +92,7 @@ function edit(set) {
 const remove = () => router.delete(to(`/sets/${editing.value}`), sending(() => { stop(); say(t.value.setDeleted, { quiet: true }); }));
 const finish = () => router.put(to(`/days/${props.date}/exercises/${props.item.id}`), { finished: true }, sending(() => emit('finished')));
 const takeOff = () => router.delete(to(`/days/${props.date}/exercises/${props.item.id}`), sending());
+const wipe = () => router.delete(to(`/days/${props.date}/exercises/${props.item.id}`), { data: { with_sets: true }, ...sending(() => { asking.value = false; say(t.value.dayDeleted, { quiet: true }); }) });
 </script>
 <template>
     <section ref="stage" class="stage" :class="{ heavy }" :data-kind="kind" aria-labelledby="exercise-name">
@@ -135,10 +137,16 @@ const takeOff = () => router.delete(to(`/days/${props.date}/exercises/${props.it
                 <button type="button" class="link" @click="remove">{{ t.deleteSet }}</button>
                 <button type="button" class="link" @click="stop">{{ t.cancel }}</button>
             </template>
+            <template v-else-if="asking">
+                <span class="ask">{{ t.deleteDaySure }}</span>
+                <button type="button" class="link" @click="wipe">{{ t.deleteDayYes }}</button>
+                <button type="button" class="link" @click="asking = false">{{ t.cancel }}</button>
+            </template>
             <template v-else>
                 <button v-if="item.sets.length && !item.finished" type="button" class="link" @click="finish">{{ t.finish }}</button>
                 <button v-if="!item.sets.length" type="button" class="link" @click="takeOff">{{ t.takeOff }}</button>
                 <Link class="link" :href="to(`/exercises/${item.id}`)">{{ t.progress }}</Link>
+                <button v-if="item.sets.length" type="button" class="link" @click="asking = true">{{ t.deleteDay }}</button>
             </template>
         </div>
     </section>

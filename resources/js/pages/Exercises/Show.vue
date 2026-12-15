@@ -14,7 +14,7 @@ import { to } from '../../url';
 const props = defineProps({ exercise: Object, best: Object, days: Array });
 const { t, onDay } = useText();
 const { one, line } = useDescribe();
-const dialog = ref(null); // edit, delete
+const dialog = ref(null); // edit, delete, or a day's date to delete from the history
 
 const kind = computed(() => props.exercise.kind);
 const value = computed(() => (props.best ? shown(kind.value, props.best.set) : sample(kind.value)));
@@ -31,6 +31,7 @@ const points = computed(() => {
         .filter((p) => p.value > 0).reverse();
 });
 const remove = () => router.delete(to(`/exercises/${props.exercise.id}`));
+const wipeDay = (date) => router.delete(to(`/days/${date}/exercises/${props.exercise.id}`), { data: { with_sets: true }, preserveScroll: true, onSuccess: () => { dialog.value = null; } });
 </script>
 <template>
     <Head :title="exercise.name" />
@@ -55,11 +56,19 @@ const remove = () => router.delete(to(`/exercises/${props.exercise.id}`));
             <p v-else class="hint">{{ t.chartOne }}</p>
             <h2>{{ t.history }}</h2>
             <dl class="history">
-                <div v-for="d in days" :key="d.date"><dt><Link :href="to(`/?day=${d.date}`)">{{ onDay(d.date) }}</Link></dt><dd>{{ line(d.sets, kind) }}</dd></div>
+                <div v-for="d in days" :key="d.date">
+                    <dt><Link :href="to(`/?day=${d.date}`)">{{ onDay(d.date) }}</Link></dt>
+                    <dd>{{ line(d.sets, kind) }}</dd>
+                    <dd class="del"><button type="button" class="link" @click="dialog = d.date">{{ t.remove }}<span class="sr">: {{ onDay(d.date) }}</span></button></dd>
+                </div>
             </dl>
         </template>
     </div>
     <SheetDialog v-if="dialog === 'edit'" :title="t.ownExercise" @close="dialog = null"><ExerciseForm :exercise="exercise" :fixed="days.length > 0" @saved="dialog = null" /></SheetDialog>
+    <SheetDialog v-if="dialog && !['edit', 'delete'].includes(dialog)" :title="`${exercise.name}, ${onDay(dialog)}`" @close="dialog = null">
+        <p>{{ t.deleteDaySure }}</p>
+        <div class="buttons"><button type="button" class="dark" @click="wipeDay(dialog)">{{ t.deleteDayYes }}</button><button type="button" class="plain" @click="dialog = null">{{ t.cancel }}</button></div>
+    </SheetDialog>
     <SheetDialog v-if="dialog === 'delete'" :title="exercise.name" @close="dialog = null">
         <p>{{ t.deleteExerciseSure }}</p>
         <div class="buttons"><button type="button" class="dark" @click="remove">{{ t.remove }}</button><button type="button" class="plain" @click="dialog = null">{{ t.cancel }}</button></div>

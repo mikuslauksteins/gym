@@ -236,11 +236,11 @@ The camera button ("Nofotografēt trenažieri") finds an exercise from a photo o
    GEMINI_API_KEY=your-key
    ```
 
-   The model is `gemini-4-hydrogen` by default. To try another one, add for example `GEMINI_MODEL=gemini-3.5-flash-lite`.
+   Free models are often busy ("experiencing high demand"), so the app tries `gemini-4-hydrogen` first and `gemini-3.1-flash-lite` when it is busy. To change the list, add for example `GEMINI_MODEL=gemini-3.1-flash-lite,gemini-4-hydrogen` (tried left to right).
 
 3. Run `php artisan optimize` in `/var/www/gym` so the cached settings pick it up.
 
-Each person can send at most 40 photos an hour. When Google's free limit is used up, the app says so and you find the exercise in the list instead.
+Each person can send at most 40 photos an hour. When every model is busy or Google's free limit is used up, the app says so; try again in a moment or find the exercise in the list.
 
 **Privacy:** on the free tier Google may use what is sent, the photos included, to improve its products. The app tells people this under the camera button and does not store the photos itself. Avoid photographing other people at the gym.
 

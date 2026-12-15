@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\Equipment;
 use App\Models\Exercise;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Collection;
@@ -20,6 +21,9 @@ class MachineSpotter
     private const URL = 'https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent';
 
     /** Gemini's ways of saying "I won't answer this photo": treated as "nothing recognised". */
+    /** Answers that mean "busy right now": the next model in the list gets the photo. */
+    private const BUSY = [429, 500, 502, 503, 504];
+
     private const BLOCKED = ['SAFETY', 'BLOCKLIST', 'PROHIBITED_CONTENT', 'SPII', 'IMAGE_SAFETY', 'IMAGE_PROHIBITED_CONTENT', 'RECITATION', 'OTHER'];
 
     private const SYSTEM = <<<'TXT'
@@ -43,14 +47,33 @@ class MachineSpotter
     {
         // The key goes in a header, never in the URL, so it can't end up in a log line.
         return Http::withHeaders(['x-goog-api-key' => config('services.gemini.key')])
-            ->acceptJson()->timeout(45)->connectTimeout(10);
+            ->acceptJson()->timeout(25)->connectTimeout(10);
+    }
+
+    /** @return list<string> */
+    private function models(): array
+    {
+        return array_values(array_filter(array_map('trim', explode(',', (string) config('services.gemini.model')))));
+    }
+
+    /** Gemini 3 and newer take a thinking level; older models and Gemma refuse the setting. */
+    private function forModel(array $body, string $model): array
+    {
+        if (! preg_match('/^gemini-([3-9]|\d{2})/', $model)) {
+            unset($body['generationConfig']['thinkingConfig']);
+        }
+
+        return $body;
     }
 
     /**
      * @param  Collection<int, Exercise>  $exercises  what the person can pick from
      * @return array{visible: bool, seen: string, exerciseId: int, name: string, equipment: string}
      *
-     * @throws RequestException when Gemini answers with an error (429 = over the free limit)
+     * Free models are often "experiencing high demand", so each model in GEMINI_MODEL
+     * (comma-separated) is tried in turn until one answers.
+     *
+     * @throws RequestException|ConnectionException when no model answers
      */
     public function identify(string $image, string $mediaType, Collection $exercises, string $locale): array
     {
@@ -62,7 +85,7 @@ class MachineSpotter
         ]))->implode("\n");
         $kinds = array_map(fn (Equipment $e) => $e->value, Equipment::cases());
 
-        $response = $this->http()->post(sprintf(self::URL, config('services.gemini.model')), [
+        $body = [
             'systemInstruction' => ['parts' => [['text' => self::SYSTEM]]],
             'contents' => [[
                 'role' => 'user',
@@ -88,7 +111,25 @@ class MachineSpotter
                 // A quick look is enough here: the person is standing at the machine.
                 'thinkingConfig' => ['thinkingLevel' => 'LOW'],
             ],
-        ])->throw();
+        ];
+
+        $models = $this->models();
+        foreach ($models as $i => $model) {
+            $last = $i === count($models) - 1;
+            try {
+                $response = $this->http()->post(sprintf(self::URL, $model), $this->forModel($body, $model));
+            } catch (ConnectionException $e) {
+                if ($last) {
+                    throw $e;
+                }
+
+                continue;
+            }
+            if ($last || ! in_array($response->status(), self::BUSY, true)) {
+                break;
+            }
+        }
+        $response->throw();
 
         $nothing = ['visible' => false, 'seen' => '', 'exerciseId' => 0, 'name' => '', 'equipment' => 'machine'];
         if ($response->json('promptFeedback.blockReason')) {

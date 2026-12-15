@@ -19,14 +19,14 @@ class TrainingTest extends TestCase
         $this->travelTo('2026-12-14 10:00:00');
     }
 
-    public function test_opening_the_app_saves_nothing_and_suggests_the_first_routine(): void
+    public function test_opening_the_app_saves_nothing_and_the_day_starts_empty(): void
     {
         $this->actingAs($this->member())->get('/')->assertInertia(fn (Page $page) => $page
             ->component('Workout')
             ->where('today', '2026-12-14')
-            ->where('workout.name', 'Grūšanas diena')
-            ->has('workout.items', 6)
-            ->where('workout.items.0.name', 'Spiešana guļus')
+            ->where('workout.name', null)
+            ->where('workout.routineId', null)
+            ->has('workout.items', 0)
             ->where('month.trained', []));
 
         $this->assertDatabaseCount('workouts', 0);
@@ -38,8 +38,8 @@ class TrainingTest extends TestCase
         $this->logSet($user, '2026-12-14', 'bench-press', ['reps' => 8, 'weight' => 62.5])->assertSessionHasNoErrors();
 
         $this->get('/')->assertInertia(fn (Page $page) => $page
-            ->where('month.trained', ['2026-12-14' => 'Grūšanas diena'])
-            ->has('workout.items', 6)
+            ->where('month.trained', ['2026-12-14' => null])
+            ->has('workout.items', 1)
             ->where('workout.items.0.sets.0.weight', 62.5));
 
         $this->delete('/sets/'.Set::sole()->id);
@@ -50,7 +50,7 @@ class TrainingTest extends TestCase
     {
         $this->actingAs($this->member())->post('/days/2026-12-14/exercises', ['exercise_id' => $this->exercise('squat')->id]);
 
-        $this->get('/')->assertInertia(fn (Page $page) => $page->has('workout.items', 7)->where('month.trained', []));
+        $this->get('/')->assertInertia(fn (Page $page) => $page->has('workout.items', 1)->where('month.trained', []));
     }
 
     public function test_it_shows_last_time_and_the_best_from_earlier_days_only(): void
@@ -68,18 +68,38 @@ class TrainingTest extends TestCase
             ->where('workout.items.0.best.set.weight', 62.5));
     }
 
-    public function test_the_next_routine_follows_the_last_one(): void
+    public function test_a_new_day_starts_empty_even_after_a_routine_day(): void
     {
         $user = $this->member();
-        [$push, $pull, $legs] = $user->routines;
+        $push = $user->routines[0];
 
-        $this->actingAs($user)->put('/days/2026-12-12/routine', ['routine_id' => $push->id]);
-        $this->logSet($user, '2026-12-12', 'bench-press', ['reps' => 8, 'weight' => 60]);
-        $this->get('/')->assertInertia(fn (Page $page) => $page->where('workout.routineId', $pull->id));
+        $this->actingAs($user)->put('/days/2026-12-13/routine', ['routine_id' => $push->id]);
+        $this->logSet($user, '2026-12-13', 'bench-press', ['reps' => 8, 'weight' => 60]);
+        $this->get('/')->assertInertia(fn (Page $page) => $page->where('workout.routineId', null)->has('workout.items', 0));
 
-        $this->put('/days/2026-12-13/routine', ['routine_id' => $legs->id]);
-        $this->logSet($user, '2026-12-13', 'squat', ['reps' => 8, 'weight' => 75]);
-        $this->get('/')->assertInertia(fn (Page $page) => $page->where('workout.routineId', $push->id));
+        $this->put('/days/2026-12-14/routine', ['routine_id' => $push->id]);
+        $this->get('/')->assertInertia(fn (Page $page) => $page->where('workout.name', 'Grūšanas diena')->has('workout.items', 6));
+    }
+
+    public function test_an_exercise_can_be_deleted_from_a_past_day_with_its_sets(): void
+    {
+        $user = $this->member();
+        $bench = $this->exercise('bench-press');
+        $this->logSet($user, '2026-12-08', 'bench-press', ['reps' => 8, 'weight' => 60]);
+        $this->logSet($user, '2026-12-08', 'bench-press', ['reps' => 7, 'weight' => 60]);
+        $this->logSet($user, '2026-12-08', 'squat', ['reps' => 5, 'weight' => 80]);
+
+        // Without with_sets an exercise with sets stays on the list.
+        $this->delete("/days/2026-12-08/exercises/$bench->id");
+        $this->assertSame(2, Set::count() - 1);
+
+        $this->delete("/days/2026-12-08/exercises/$bench->id", ['with_sets' => true])->assertSessionHasNoErrors();
+        $this->assertSame(1, Set::count(), 'only the squat set is left');
+        $this->get("/exercises/$bench->id")->assertInertia(fn (Page $page) => $page->has('days', 0)->where('best', null));
+        $this->get('/?month=2026-12')->assertInertia(fn (Page $page) => $page->has('month.trained.2026-12-08'));
+
+        $this->actingAs($this->member())->delete("/days/2026-12-08/exercises/{$this->exercise('squat')->id}", ['with_sets' => true]);
+        $this->assertSame(1, Set::count(), 'another user cannot delete it');
     }
 
     public function test_changing_the_routine_keeps_what_is_logged(): void
@@ -161,7 +181,8 @@ class TrainingTest extends TestCase
         $this->put('/days/2026-12-14/routine', ['routine_id' => $anna->routines[0]->id])->assertNotFound();
         $this->put("/routines/{$anna->routines[0]->id}", ['name' => 'x', 'exercises' => [$this->exercise('squat')->id]])->assertNotFound();
         $this->post('/routines', ['name' => 'x', 'exercises' => [$own->id]])->assertSessionHasErrors('exercises');
-        $this->get('/')->assertInertia(fn (Page $page) => $page->where('month.trained', [])->where('workout.items.0.last', null));
+        $this->post('/days/2026-12-14/exercises', ['exercise_id' => $this->exercise('bench-press')->id]);
+        $this->get('/')->assertInertia(fn (Page $page) => $page->where('month.trained', [])->where('workout.items.0.last', null)->where('workout.items.0.best', null));
         $this->assertSame(8, $set->fresh()->reps);
     }
 
@@ -219,6 +240,7 @@ class TrainingTest extends TestCase
         $this->actingAs($user = $this->member())->put('/locale', ['locale' => 'en']);
 
         $this->assertSame('en', $user->fresh()->locale);
+        $this->post('/days/2026-12-14/exercises', ['exercise_id' => $this->exercise('bench-press')->id]);
         $this->get('/')->assertInertia(fn (Page $page) => $page->where('locale', 'en')->where('workout.items.0.name', 'Bench press'));
         $this->put('/locale', ['locale' => 'xx'])->assertSessionHasErrors('locale');
     }

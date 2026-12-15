@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Exercise;
 use App\Support\MachineSpotter;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,9 +23,11 @@ class MachinePhotoController extends Controller
 
         try {
             $answer = $spotter->identify($photo->get(), $photo->getMimeType(), $exercises, app()->getLocale());
-        } catch (RequestException $e) {
-            // 429: the free daily or per-minute limit at Google is used up.
-            if ($e->response->status() === 429) {
+        } catch (RequestException|ConnectionException $e) {
+            // Every model was busy, over the free limit or too slow: worth trying again in a moment.
+            if ($e instanceof ConnectionException || in_array($e->response->status(), [429, 500, 502, 503, 504], true)) {
+                logger()->warning('Machine photo: Gemini busy', ['status' => $e instanceof RequestException ? $e->response->status() : 'timeout']);
+
                 return response()->json(['status' => 'busy'], 429);
             }
             report($e);

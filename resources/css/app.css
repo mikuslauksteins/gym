@@ -278,3 +278,4 @@ dialog::backdrop{background:rgb(35 26 77/.6)}
   .sets .new::after{content:"";position:absolute;inset:0;background:var(--door);transform-origin:left;animation:shut .4s .05s cubic-bezier(.5,0,.3,1) both}
   @keyframes shut{to{transform:perspective(500px) rotateY(-92deg)}}
 }
+.more .ask{flex-basis:100%;margin:4px 0 0}

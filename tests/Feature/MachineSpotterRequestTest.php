@@ -79,6 +79,22 @@ class MachineSpotterRequestTest extends TestCase
         $this->assertFalse($this->identify()['visible']);
     }
 
+    public function test_a_busy_model_hands_the_photo_to_the_next_one(): void
+    {
+        config(['services.gemini.model' => 'gemini-4-hydrogen, gemma-4-31b-it']);
+        Http::fake([
+            self::URL => Http::response(['error' => ['code' => 503, 'message' => 'high demand']], 503),
+            '*gemma-4-31b-it:generateContent' => Http::response($this->answer([
+                'equipment_visible' => true, 'seen' => 'Air bike', 'exercise_id' => 0, 'new_name' => 'Air bike', 'new_equipment' => 'bike',
+            ])),
+        ]);
+
+        $this->assertSame('Air bike', $this->identify()['seen']);
+        Http::assertSentCount(2);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'gemma')
+            && ! isset($request['generationConfig']['thinkingConfig']));
+    }
+
     public function test_the_free_limit_shows_as_busy_and_other_errors_as_not_working(): void
     {
         $this->actingAs(User::factory()->create());
@@ -86,8 +102,10 @@ class MachineSpotterRequestTest extends TestCase
 
         Http::fake([self::URL => Http::sequence()
             ->push(['error' => ['code' => 429, 'status' => 'RESOURCE_EXHAUSTED']], 429)
-            ->push(['error' => ['code' => 500]], 500)]);
+            ->push(['error' => ['code' => 503]], 503)
+            ->push(['error' => ['code' => 400, 'message' => 'bad request']], 400)]);
 
+        $this->post('/exercises/identify', ['photo' => $photo])->assertStatus(429)->assertJson(['status' => 'busy']);
         $this->post('/exercises/identify', ['photo' => $photo])->assertStatus(429)->assertJson(['status' => 'busy']);
         $this->post('/exercises/identify', ['photo' => $photo])->assertStatus(503)->assertJson(['status' => 'error']);
     }

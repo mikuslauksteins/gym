@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /** Changes to the list of exercises of one day. */
 class DayController extends Controller
@@ -35,13 +36,20 @@ class DayController extends Controller
         return back();
     }
 
-    /** Takes an exercise off the list. One that has sets stays: its sets are deleted one by one. */
+    /**
+     * Takes an exercise off the day's list. One with sets stays, unless with_sets
+     * asks to delete it from the history together with its sets.
+     */
     public function remove(Request $request, string $date, int $exercise): RedirectResponse
     {
+        $withSets = $request->validate(['with_sets' => ['sometimes', 'boolean']])['with_sets'] ?? false;
         $item = $this->day($request, $date)->item($this->visibleExercise($request, $exercise));
 
-        if ($item->sets()->doesntExist()) {
-            $item->delete();
+        if ($withSets || $item->sets()->doesntExist()) {
+            DB::transaction(function () use ($item) {
+                $item->sets()->delete();
+                $item->delete();
+            });
         }
 
         return back();

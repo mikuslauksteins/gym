@@ -38,7 +38,8 @@ return [
     // Photo recognition of gym machines. Without a key the camera button is not shown.
     'gemini' => [
         'key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen'),
+        // Tried in order: when one is busy, the next one gets the photo.
+        'model' => env('GEMINI_MODEL', 'gemini-4-hydrogen,gemini-3.1-flash-lite'),
     ],
 
 ];
