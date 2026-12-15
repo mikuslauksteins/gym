@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'required' => 'Aizpildi lauku “:attribute”.',
+    'string' => 'Laukā “:attribute” jābūt tekstam.',
+    'integer' => 'Laukā “:attribute” jābūt veselam skaitlim.',
+    'numeric' => 'Laukā “:attribute” jābūt skaitlim.',
+    'boolean' => 'Lauks “:attribute” nav derīgs.',
+    'array' => 'Lauks “:attribute” nav derīgs.',
+    'email' => 'Ieraksti derīgu e-pasta adresi.',
+    'lowercase' => 'Raksti ar mazajiem burtiem.',
+    'unique' => 'Ar šo e-pastu jau ir izveidots konts.',
+    'confirmed' => 'Abas paroles nesakrīt.',
+    'current_password' => 'Pašreizējā parole nav pareiza.',
+    'distinct' => 'Viens vingrinājums ir pievienots divreiz.',
+    'exists' => 'Izvēlētais “:attribute” vairs nav pieejams.',
+    'enum' => 'Izvēlies inventāru.',
+    'in' => 'Izvēlētā vērtība nav derīga.',
+    'timezone' => 'Laika josla nav derīga.',
+    'min' => [
+        'numeric' => 'Laukā “:attribute” jābūt vismaz :min.',
+        'string' => 'Laukā “:attribute” jābūt vismaz :min rakstzīmēm.',
+        'array' => 'Pievieno vismaz vienu vingrinājumu.',
+    ],
+    'max' => [
+        'numeric' => 'Laukā “:attribute” var būt ne vairāk kā :max.',
+        'string' => 'Laukā “:attribute” var būt ne vairāk kā :max rakstzīmes.',
+        'array' => 'Var pievienot ne vairāk kā :max vingrinājumus.',
+    ],
+    'attributes' => [
+        'name' => 'nosaukums',
+        'email' => 'e-pasts',
+        'password' => 'parole',
+        'current_password' => 'pašreizējā parole',
+        'equipment' => 'inventārs',
+        'exercises' => 'vingrinājumi',
+        'reps' => 'atkārtojumi',
+        'weight' => 'svars',
+        'minutes' => 'laiks',
+        'level' => 'līmenis',
+        'distance' => 'distance',
+    ],
+];

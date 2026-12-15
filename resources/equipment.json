@@ -1,0 +1,15 @@
+{
+    "bar":     { "type": "weight", "fields": [["reps", 1, 1, 100], ["weight", 2.5, 1, 500]], "start": { "reps": 8, "weight": 20 } },
+    "pair":    { "type": "weight", "fields": [["reps", 1, 1, 100], ["weight", 2, 0.5, 100]], "start": { "reps": 10, "weight": 10 } },
+    "rope":    { "type": "weight", "fields": [["reps", 1, 1, 100], ["weight", 5, 1, 200]], "start": { "reps": 12, "weight": 15 } },
+    "lat":     { "type": "weight", "fields": [["reps", 1, 1, 100], ["weight", 5, 1, 200]], "start": { "reps": 10, "weight": 30 } },
+    "machine": { "type": "weight", "fields": [["reps", 1, 1, 100], ["weight", 5, 1, 300]], "start": { "reps": 10, "weight": 30 } },
+    "press":   { "type": "weight", "fields": [["reps", 1, 1, 100], ["weight", 5, 0, 600]], "start": { "reps": 10, "weight": 40 } },
+    "floor":   { "type": "body", "fields": [["reps", 1, 1, 500], ["weight", 2.5, 0, 100]], "start": { "reps": 10, "weight": 0 } },
+    "rig":     { "type": "body", "fields": [["reps", 1, 1, 200], ["weight", 2.5, 0, 150]], "start": { "reps": 5, "weight": 0 } },
+    "mat":     { "type": "body", "fields": [["reps", 1, 1, 500], ["weight", 2.5, 0, 100]], "start": { "reps": 15, "weight": 0 } },
+    "bike":    { "type": "cardio", "fields": [["minutes", 1, 1, 600], ["level", 1, 1, 20], ["distance", 0.1, 0, 300]], "start": { "minutes": 20, "level": 5, "distance": 0 } },
+    "ell":     { "type": "cardio", "fields": [["minutes", 1, 1, 600], ["level", 1, 1, 20], ["distance", 0.1, 0, 100]], "start": { "minutes": 20, "level": 5, "distance": 0 } },
+    "run":     { "type": "cardio", "fields": [["minutes", 1, 1, 600], ["level", 0.5, 0, 15], ["distance", 0.1, 0, 100]], "start": { "minutes": 20, "level": 1, "distance": 0 } },
+    "erg":     { "type": "cardio", "fields": [["minutes", 1, 1, 600], ["level", 1, 1, 10], ["distance", 0.1, 0, 100]], "start": { "minutes": 10, "level": 5, "distance": 0 } }
+}
